@@ -7,12 +7,12 @@ from notebooks.src.config import DADOS_TRATADOS, MODELO_FINAL
 st.write("TESTE")
 
 
-@st.cache_data
+#@st.cache_data
 def carregar_dados():
     return pd.read_parquet(DADOS_TRATADOS)
 
 
-@st.cache_resource
+#@st.cache_resource
 def carregar_modelo():
     return load(MODELO_FINAL)
 
