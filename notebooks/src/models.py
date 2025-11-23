@@ -1,80 +1,81 @@
 import pandas as pd
 
-from sklearn.model_selection import cross_validate, GridSearchCV
-
+from sklearn.compose import TransformedTargetRegressor
+from sklearn.model_selection import KFold, cross_validate, GridSearchCV
 from sklearn.pipeline import Pipeline
-
 
 RANDOM_STATE = 42
 
 
-def construir_pipeline_modelo_classificacao(classificador, preprocessor=None):
+def construir_pipeline_modelo_regressao(
+    regressor, preprocessor=None, target_transformer=None
+):
     if preprocessor is not None:
-        pipeline = Pipeline([("preprocessor", preprocessor), ("clf", classificador)])
+        pipeline = Pipeline([("preprocessor", preprocessor), ("reg", regressor)])
     else:
-        pipeline = Pipeline([("clf", classificador)])
+        pipeline = Pipeline([("reg", regressor)])
 
-    model = pipeline
-
+    if target_transformer is not None:
+        model = TransformedTargetRegressor(
+            regressor=pipeline, transformer=target_transformer
+        )
+    else:
+        model = pipeline
     return model
 
 
-def treinar_e_validar_modelo_classificacao(
+def treinar_e_validar_modelo_regressao(
     X,
     y,
-    cv,
-    classificador,
+    regressor,
     preprocessor=None,
+    target_transformer=None,
+    n_splits=5,
+    random_state=RANDOM_STATE,
 ):
 
-    model = construir_pipeline_modelo_classificacao(
-        classificador,
-        preprocessor,
+    model = construir_pipeline_modelo_regressao(
+        regressor, preprocessor, target_transformer
     )
+
+    kf = KFold(n_splits=n_splits, shuffle=True, random_state=random_state)
 
     scores = cross_validate(
         model,
         X,
         y,
-        cv=cv,
+        cv=kf,
         scoring=[
-            "accuracy",
-            "balanced_accuracy",
-            "f1",
-            "precision",
-            "recall",
-            "roc_auc",
-            "average_precision",
+            "r2",
+            "neg_mean_absolute_error",
+            "neg_root_mean_squared_error",
         ],
     )
 
     return scores
 
 
-def grid_search_cv_classificador(
-    classificador,
+def grid_search_cv_regressor(
+    regressor,
     param_grid,
-    cv,
     preprocessor=None,
+    target_transformer=None,
+    n_splits=5,
+    random_state=RANDOM_STATE,
     return_train_score=False,
-    refit_metric="roc_auc",
 ):
-    model = construir_pipeline_modelo_classificacao(classificador, preprocessor)
+    model = construir_pipeline_modelo_regressao(
+        regressor, preprocessor, target_transformer
+    )
+
+    kf = KFold(n_splits=n_splits, shuffle=True, random_state=random_state)
 
     grid_search = GridSearchCV(
         model,
-        cv=cv,
+        cv=kf,
         param_grid=param_grid,
-        scoring=[
-            "accuracy",
-            "balanced_accuracy",
-            "f1",
-            "precision",
-            "recall",
-            "roc_auc",
-            "average_precision",
-        ],
-        refit=refit_metric,
+        scoring=["r2", "neg_mean_absolute_error", "neg_root_mean_squared_error"],
+        refit="neg_root_mean_squared_error",
         n_jobs=-1,
         return_train_score=return_train_score,
         verbose=1,
