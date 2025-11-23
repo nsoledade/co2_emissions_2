@@ -11,3 +11,4 @@ pydeck==0.8.0
 pyproj
 Shapely==2.0.7
 imbalanced-learn==0.14.0
+plotly==5.24.1
